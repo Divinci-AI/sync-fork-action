@@ -102,11 +102,12 @@ jobs:
 | Mode | What it does | When to use |
 |------|--------------|-------------|
 | `merge` *(default)* | Merges `upstream/<branch>` into your target, creating a merge commit when histories diverge. | You keep your own commits on the fork and want upstream changes merged in. |
-| `rebase` | Replays your target's commits on top of upstream. | You keep a small, linear set of changes on top of upstream. |
+| `rebase` | Replays your target's commits on top of upstream, then force-pushes (`--force-with-lease`). | You keep a small, linear set of changes on top of upstream. |
 | `reset` | Hard-resets the target to **exactly** match upstream, then force-pushes (`--force-with-lease`). | An "untouched" mirror fork — discard any divergence and track upstream verbatim. |
 
-> `reset` rewrites your branch history and force-pushes. Only use it on a branch
-> you keep pristine for upstream tracking.
+> Both `rebase` and `reset` rewrite the target branch's history and therefore
+> force-push (lease-guarded). Only use them on a branch you keep for upstream
+> tracking, not one others push to. `merge` never force-pushes.
 
 ## Recipe: auto-deploy a customer's Cloudflare Worker from a fork
 
@@ -116,10 +117,11 @@ The fork syncs itself (triggered instantly, or on a schedule) and Cloudflare
 Workers Builds deploys on the resulting push.
 
 See **[docs/cloudflare-fork-deploy.md](docs/cloudflare-fork-deploy.md)** for the
-full two-sided setup, including least-privilege token scopes and the
-`.github/workflows/` push caveat. Ready-to-copy workflows are in
-[`examples/origin-repo`](examples/origin-repo) and
-[`examples/customer-fork`](examples/customer-fork).
+full two-sided setup, including the `.github/workflows/` push caveat, and
+**[docs/github-pat-setup.md](docs/github-pat-setup.md)** for the click-by-click
+guide to creating the GitHub tokens with the right (least-privilege) scopes.
+Ready-to-copy workflows are in [`examples/origin-repo`](examples/origin-repo)
+and [`examples/customer-fork`](examples/customer-fork).
 
 ## Private upstreams
 
@@ -149,6 +151,20 @@ fetch; pushes to your fork still use `github_token`.
 This action was written from scratch, inspired by the idea behind earlier
 fork-sync actions but sharing none of their code, specifically so the entire
 trust surface is a single short shell script you can review yourself.
+
+## Development
+
+The whole action is [`scripts/sync.sh`](scripts/sync.sh). Tests are plain bash
+with no dependencies — they run the real script against throwaway local git
+repos.
+
+```bash
+bash tests/run.sh          # unit (validation/injection) + e2e (merge/rebase/reset/dry-run)
+shellcheck --enable=all --severity=style scripts/sync.sh
+actionlint
+```
+
+CI runs all three on every push and PR.
 
 ## License
 

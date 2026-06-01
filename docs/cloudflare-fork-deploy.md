@@ -51,6 +51,9 @@ We trigger the fork with `workflow_dispatch` (Actions: write) rather than
 `repository_dispatch` (which would require the broader Contents: write) on
 purpose — the dispatch token can start a workflow but can touch nothing else.
 
+> **Creating these tokens:** see **[github-pat-setup.md](github-pat-setup.md)**
+> for the exact fine-grained PAT steps and per-token permission selections.
+
 ### The `.github/workflows/` push caveat
 
 A workflow's default `GITHUB_TOKEN` **cannot push changes to files under

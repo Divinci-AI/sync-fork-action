@@ -14,11 +14,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: ShellCheck
-        run: shellcheck scripts/sync.sh
+      - name: ShellCheck — production script (all optional checks)
+        run: shellcheck --enable=all --severity=style scripts/sync.sh
+
+      - name: ShellCheck — test suite
+        run: shellcheck -x tests/*.sh
 
       - name: Bash syntax check
         run: bash -n scripts/sync.sh
 
       - name: actionlint
         uses: raven-actions/actionlint@v2
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run test suite
+        run: bash tests/run.sh

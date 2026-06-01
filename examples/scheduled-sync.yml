@@ -1,0 +1,34 @@
+# Copy this into your fork at .github/workflows/sync-fork.yml
+#
+# It keeps `main` on your fork in sync with the upstream `main` every hour,
+# and also lets you trigger a sync manually from the Actions tab.
+
+name: Sync fork with upstream
+
+on:
+  schedule:
+    - cron: '0 * * * *'   # hourly; pick your own cadence
+  workflow_dispatch:       # manual "Run workflow" button
+
+# Least privilege: this workflow only needs to push to its own repo.
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # full history so merges/rebases work
+
+      - name: Sync from upstream
+        uses: Divinci-AI/sync-fork-action@v1
+        with:
+          upstream_repository: octocat/Hello-World
+          upstream_branch: master
+          target_branch: main
+          # sync_mode: merge        # merge (default) | rebase | reset
+          # merge_args: --ff-only   # e.g. fail instead of creating merge commits
+          # dry_run: 'true'         # report only, don't push

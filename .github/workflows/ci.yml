@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: ShellCheck
+        run: shellcheck scripts/sync.sh
+
+      - name: Bash syntax check
+        run: bash -n scripts/sync.sh
+
+      - name: actionlint
+        uses: raven-actions/actionlint@v2

@@ -1,0 +1,4 @@
+# This is a composite shell action — there is intentionally no build step,
+# no Node runtime, and no vendored dependencies to commit.
+.DS_Store
+*.log

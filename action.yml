@@ -1,0 +1,116 @@
+name: 'Sync Fork Action'
+author: 'Divinci AI'
+description: 'Keep a fork branch in sync with an upstream repository. Composite, auditable, no vendored code.'
+
+branding:
+  icon: 'git-merge'
+  color: 'orange'
+
+inputs:
+  upstream_repository:
+    description: >-
+      The upstream repository to sync FROM. Either "owner/repo" (resolved to
+      https://github.com/owner/repo.git) or a full https URL.
+    required: true
+
+  upstream_branch:
+    description: 'The branch on the upstream repository to sync from (e.g. main).'
+    required: true
+
+  target_branch:
+    description: 'The branch on THIS fork to sync into and push (e.g. main).'
+    required: true
+
+  github_token:
+    description: >-
+      Token used to push to this fork (and to read the upstream when it is on
+      github.com and no upstream_token is given). Defaults to the workflow token.
+    required: false
+    default: ${{ github.token }}
+
+  upstream_token:
+    description: >-
+      Optional token used ONLY to fetch from the upstream repository. Set this
+      when the upstream is private and github_token cannot read it. Leave empty
+      for public upstreams.
+    required: false
+    default: ''
+
+  sync_mode:
+    description: >-
+      How to integrate upstream commits into the target branch:
+      "merge" (default, creates a merge commit when needed),
+      "rebase" (replay target commits on top of upstream),
+      "reset"  (hard-reset target to exactly match upstream; force-pushes).
+    required: false
+    default: 'merge'
+
+  fetch_args:
+    description: >-
+      Extra args appended to `git fetch upstream` (e.g. --tags). TRUSTED INPUT:
+      these are passed to git unquoted and must never come from untrusted data.
+    required: false
+    default: ''
+
+  merge_args:
+    description: >-
+      Extra args appended to the integration command (git merge/rebase) for
+      "merge"/"rebase" modes (e.g. --ff-only). TRUSTED INPUT.
+    required: false
+    default: ''
+
+  push_args:
+    description: >-
+      Extra args appended to `git push`. For "reset" mode a force flag is added
+      automatically unless you supply your own here. TRUSTED INPUT.
+    required: false
+    default: ''
+
+  git_user_name:
+    description: 'Name used for the local sync commit author/committer.'
+    required: false
+    default: 'github-actions[bot]'
+
+  git_user_email:
+    description: 'Email used for the local sync commit author/committer.'
+    required: false
+    default: '41898282+github-actions[bot]@users.noreply.github.com'
+
+  dry_run:
+    description: 'When "true", report what would be synced but do not integrate or push.'
+    required: false
+    default: 'false'
+
+outputs:
+  has_new_commits:
+    description: '"true" when the upstream had commits the target branch was missing.'
+    value: ${{ steps.sync.outputs.has_new_commits }}
+  commit_count:
+    description: 'Number of upstream commits the target branch was behind.'
+    value: ${{ steps.sync.outputs.commit_count }}
+  upstream_sha:
+    description: 'The resolved commit SHA of the upstream branch tip.'
+    value: ${{ steps.sync.outputs.upstream_sha }}
+
+runs:
+  using: 'composite'
+  steps:
+    - id: sync
+      shell: bash
+      # Inputs are passed via env (NOT interpolated into the script body) so a
+      # value can never be parsed as shell. The script does its own validation
+      # on the parts it interpolates into git commands.
+      env:
+        INPUT_UPSTREAM_REPOSITORY: ${{ inputs.upstream_repository }}
+        INPUT_UPSTREAM_BRANCH: ${{ inputs.upstream_branch }}
+        INPUT_TARGET_BRANCH: ${{ inputs.target_branch }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github_token }}
+        INPUT_UPSTREAM_TOKEN: ${{ inputs.upstream_token }}
+        INPUT_SYNC_MODE: ${{ inputs.sync_mode }}
+        INPUT_FETCH_ARGS: ${{ inputs.fetch_args }}
+        INPUT_MERGE_ARGS: ${{ inputs.merge_args }}
+        INPUT_PUSH_ARGS: ${{ inputs.push_args }}
+        INPUT_GIT_USER_NAME: ${{ inputs.git_user_name }}
+        INPUT_GIT_USER_EMAIL: ${{ inputs.git_user_email }}
+        INPUT_DRY_RUN: ${{ inputs.dry_run }}
+      run: bash "${GITHUB_ACTION_PATH}/scripts/sync.sh"

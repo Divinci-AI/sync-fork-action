@@ -108,6 +108,19 @@ jobs:
 > `reset` rewrites your branch history and force-pushes. Only use it on a branch
 > you keep pristine for upstream tracking.
 
+## Recipe: auto-deploy a customer's Cloudflare Worker from a fork
+
+A common setup: you control a source repo, a customer forks it, and you want
+every push you make to redeploy *their* Cloudflare Worker with no manual step.
+The fork syncs itself (triggered instantly, or on a schedule) and Cloudflare
+Workers Builds deploys on the resulting push.
+
+See **[docs/cloudflare-fork-deploy.md](docs/cloudflare-fork-deploy.md)** for the
+full two-sided setup, including least-privilege token scopes and the
+`.github/workflows/` push caveat. Ready-to-copy workflows are in
+[`examples/origin-repo`](examples/origin-repo) and
+[`examples/customer-fork`](examples/customer-fork).
+
 ## Private upstreams
 
 For a private upstream that the default `github.token` can't read, pass a token

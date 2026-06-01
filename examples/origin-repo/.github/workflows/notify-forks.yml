@@ -1,0 +1,42 @@
+# ───────────────────────────────────────────────────────────────────────────
+# Lives in the UPSTREAM (Divinci-controlled) repo.
+#
+# On every push to main, instantly tells each customer fork to sync itself by
+# triggering its `Sync from upstream` workflow (workflow_dispatch).
+#
+# Secret required (Settings > Secrets and variables > Actions):
+#   FORK_DISPATCH_TOKEN — a fine-grained PAT the CUSTOMER issues, scoped to
+#     THEIR fork only, with the single permission "Actions: write". This token
+#     can trigger workflows but CANNOT read or modify their code.
+#
+# To serve multiple customer forks, add more "owner/repo" entries to the matrix.
+# ───────────────────────────────────────────────────────────────────────────
+name: Notify forks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}             # uses the PAT secret below, not GITHUB_TOKEN
+
+jobs:
+  notify:
+    # Guard: only run on the upstream repo, never if this file is mirrored.
+    if: github.repository == 'UPSTREAM_OWNER/UPSTREAM_REPO'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fork:
+          - customer-org/customer-repo
+          # - another-customer/their-fork
+    steps:
+      - name: Trigger fork sync
+        env:
+          GH_TOKEN: ${{ secrets.FORK_DISPATCH_TOKEN }}
+          FORK: ${{ matrix.fork }}
+        run: |
+          gh workflow run "Sync from upstream" \
+            --repo "$FORK" \
+            --ref main

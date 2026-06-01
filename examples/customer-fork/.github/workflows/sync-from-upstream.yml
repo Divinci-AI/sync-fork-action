@@ -1,0 +1,54 @@
+# ───────────────────────────────────────────────────────────────────────────
+# Lives in the CUSTOMER'S FORK.
+#
+# Triggered instantly by the upstream (Divinci-controlled) repo via
+# `workflow_dispatch`, and runnable by hand. It hard-mirrors this fork to the
+# upstream, then pushes — which fires Cloudflare Workers Builds and deploys.
+#
+# Replace the two placeholders below:
+#   UPSTREAM_OWNER/UPSTREAM_REPO  -> the Divinci-controlled source repo
+#   UPSTREAM_FULL_NAME (in the guard) -> the same "owner/repo" string
+# ───────────────────────────────────────────────────────────────────────────
+name: Sync from upstream
+
+on:
+  workflow_dispatch:        # how the upstream pokes this fork (Actions: write token)
+  # Optional safety-net poll in case a dispatch is ever missed. Uncomment to use.
+  # schedule:
+  #   - cron: '0 * * * *'
+
+permissions:
+  contents: write           # least privilege: only needs to push to this fork
+
+# This file is mirrored from upstream, so guard it to run ONLY on the fork,
+# never on the upstream repo itself.
+jobs:
+  sync:
+    if: github.repository != 'UPSTREAM_OWNER/UPSTREAM_REPO'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: sync-from-upstream
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: Divinci-AI/sync-fork-action@v1
+        with:
+          upstream_repository: UPSTREAM_OWNER/UPSTREAM_REPO
+          upstream_branch: main
+          target_branch: main
+          sync_mode: reset           # exact mirror of upstream
+
+          # Needed ONLY if the upstream repo is PRIVATE. A Divinci-issued
+          # fine-grained token with "Contents: read" on the upstream repo.
+          # Delete this line if the upstream is public.
+          upstream_token: ${{ secrets.UPSTREAM_READ_TOKEN }}
+
+          # By default the push uses this fork's GITHUB_TOKEN, which works for
+          # ordinary code changes. BUT GITHUB_TOKEN cannot push changes to
+          # files under .github/workflows/. If upstream ever changes a workflow
+          # file, supply a fine-grained PAT with "Contents: write" AND
+          # "Workflows" on this fork and uncomment the line below.
+          # github_token: ${{ secrets.FORK_PUSH_TOKEN }}
